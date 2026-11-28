@@ -22,7 +22,7 @@ function R = run_CEC2017_comparison(opts)
 
     root = fileparts(mfilename('fullpath'));
     cec_dir = fullfile(root, 'cec2017');
-    paths = {fullfile(root, 'algorithms'), fullfile(root, 'algorithms', 'legacy'), ...
+    paths = {fullfile(root, 'algorithms'), fullfile(root, 'algorithms', 'ablation'), ...
              fullfile(root, 'utils'), cec_dir};
     addpath(paths{:});
     % cec17_func doc input_data/ theo duong dan tuong doi
@@ -36,8 +36,8 @@ function R = run_CEC2017_comparison(opts)
     cfg.lb = -100;
     cfg.ub = 100;
     cfg.funcs = [1, 3:30];
-    cfg.algs = {'APSO', 'CLPSO', 'INFO', 'LSHADE'};
-    cfg.ref_alg = 'APSO';                  % Thuat toan tham chieu cho Wilcoxon
+    cfg.algs = {'ATPSODE', 'ATPSO', 'PSO', 'APSO', 'CLPSO', 'INFO', 'LSHADE'};
+    cfg.ref_alg = 'ATPSODE';               % Thuat toan tham chieu cho Wilcoxon
     cfg.n_cp = 1000;                       % So diem lay mau duong hoi tu
     cfg.cec_points = [0.01 0.02 0.03 0.05 0.1:0.1:1.0];  % Moc FEs chuan CEC
     cfg.use_parallel = true;               % Dung parfor neu co Parallel Toolbox

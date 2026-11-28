@@ -13,8 +13,9 @@ function plot_convergence(R, fig_dir)
     colors = [0.000 0.447 0.741; 0.850 0.325 0.098; ...
               0.466 0.674 0.188; 0.494 0.184 0.556; ...
               0.929 0.694 0.125; 0.301 0.745 0.933; ...
-              0.635 0.078 0.184; 0.250 0.250 0.250];
-    markers = {'o', 's', '^', 'd', 'v', 'p', 'h', '>'};
+              0.635 0.078 0.184; 0.250 0.250 0.250; ...
+              0.850 0.200 0.700; 0.000 0.600 0.500];
+    markers = {'o', 's', '^', 'd', 'v', 'p', 'h', '>', '<', 'x'};
     nc = size(colors, 1);
     mk_idx = round(linspace(1, numel(x), 10));
 
@@ -35,7 +36,7 @@ function plot_convergence(R, fig_dir)
         xlabel('So lan danh gia ham (FEs)');
         ylabel('Sai so trung binh  f(x) - f(x^*)');
         title(sprintf('CEC2017 F%d (D = %d, %d lan chay)', funcs(i), cfg.D, cfg.runs));
-        legend(algs, 'Location', 'northeast');
+        legend(algs, 'Location', 'northeast', 'Interpreter', 'none');
         print(fig, fullfile(fig_dir, sprintf('F%02d.png', funcs(i))), '-dpng', '-r200');
         close(fig);
     end
@@ -55,7 +56,7 @@ function plot_convergence(R, fig_dir)
         set(gca, 'YScale', 'log', 'FontSize', 8);
         grid on; box on;
         title(sprintf('F%d', funcs(i)));
-        if i == 1, legend(algs, 'Location', 'best', 'FontSize', 7); end
+        if i == 1, legend(algs, 'Location', 'best', 'FontSize', 7, 'Interpreter', 'none'); end
     end
     print(fig, fullfile(fig_dir, 'All_functions.png'), '-dpng', '-r150');
     close(fig);

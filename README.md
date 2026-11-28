@@ -1,23 +1,23 @@
 # PSO-Optimize
 
-So sánh **APSO**, **CLPSO**, **INFO** và **L-SHADE** trên bộ hàm benchmark **CEC2017** (MATLAB).
+Đề xuất **ATPSODE** (Adaptive Top-p PSO with DE) và so sánh với **APSO**, **CLPSO**, **INFO**, **L-SHADE** trên bộ hàm benchmark **CEC2017** (MATLAB).
 
 ## Cấu trúc thư mục
 
 ```
 ├── run_CEC2017_comparison.m   Script chính: chạy thí nghiệm, lưu .mat, xuất .xlsx, vẽ hình
 ├── algorithms/                Các thuật toán (chỉ tính toán, không ghi file)
+│   ├── alg_ATPSODE.m          Thuật toán đề xuất (có công tắc tắt từng cải tiến)
+│   ├── alg_PSO.m              PSO gốc làm mốc (ATPSODE tắt mọi cải tiến)
 │   ├── alg_APSO.m             Adaptive PSO (Zhan et al., 2009)
 │   ├── alg_CLPSO.m            Comprehensive Learning PSO (Liang et al., 2006)
 │   ├── alg_INFO.m             INFO - weighted mean of vectors (Ahmadianfar et al., 2022)
 │   ├── alg_LSHADE.m           L-SHADE (Tanabe & Fukunaga, 2014)
-│   └── legacy/                Thuật toán cũ, không chạy mặc định
-│       ├── alg_PSO.m          PSO trọng số quán tính giảm tuyến tính
-│       ├── alg_DE.m           DE/rand/1/bin
-│       └── alg_JADE.m         JADE
+│   └── ablation/              Biến thể tách riêng
+│       └── alg_ATPSO.m        Chỉ 3 cải tiến PSO, bỏ bước DE
 ├── utils/                     Hàm hỗ trợ
 │   ├── eval_pop.m             Đánh giá quần thể, đếm FEs (không vượt MaxFEs)
-│   ├── repair_bounds.m        Xử lý nghiệm vượt biên (L-SHADE, DE, JADE)
+│   ├── repair_bounds.m        Xử lý nghiệm vượt biên (bước DE, L-SHADE)
 │   ├── single_run.m           Chạy một lần một thuật toán trên một hàm
 │   ├── export_excel.m         Xuất bảng so sánh ra .xlsx
 │   ├── plot_convergence.m     Vẽ đường cong hội tụ
@@ -47,6 +47,9 @@ Mỗi thuật toán dùng kích thước quần thể và tham số theo tác gi
 
 | Thuật toán | Kích thước quần thể | Tham số chính | Nguồn cài đặt |
 |---|---|---|---|
+| **ATPSODE** (đề xuất) | 40 | PSO: c1 = c2 = 2, học xã hội từ pbest ngẫu nhiên trong top-p% (p: 50% → 1 hạt), Vmax theo từng chiều = 2 × độ lệch chuẩn của tập pbest (≤ 0.2·(ub − lb)), w = 0.2 + 0.7·Ps (Ps: tỷ lệ hạt cải thiện pbest). DE trên pbest khi gbest không cải thiện sau 5 thế hệ: current-to-pbest/1/bin, F = 0.5, CR = 0.9 | Đề xuất |
+| ATPSO (biến thể) | 40 | Như ATPSODE nhưng bỏ bước DE | Đề xuất |
+| PSO (mốc) | 40 | w: 0.9 → 0.2, c1 = c2 = 2, học từ gbest, Vmax = 0.2·(ub − lb) | Shi & Eberhart, 1999 |
 | APSO | 20 | w(f) ∈ [0.4, 0.9], c1, c2 ∈ [1.5, 2.5], δ ∈ [0.05, 0.1], σ: 1.0 → 0.1 | Tự cài theo bài báo (không có code công khai) |
 | CLPSO | 40 | w: 0.9 → 0.2, c = 1.49445, Pc ∈ [0, 0.5], chọn lại hạt mẫu sau 5 thế hệ | Chuyển từ code MATLAB gốc `CLPSO_new_func.m` |
 | INFO | 30 | α = 2·exp(−4·FEs/MaxFEs) | Chuyển từ code MATLAB gốc `INFO.m` |
@@ -72,19 +75,21 @@ Chạy thử nhanh với cấu hình nhỏ:
 run_CEC2017_comparison(struct('funcs', [1 3], 'runs', 3, 'out_dir', 'results/test'))
 ```
 
-Thêm thuật toán cũ vào so sánh:
+Chọn thuật toán cần chạy:
 
 ```matlab
-run_CEC2017_comparison(struct('algs', {{'APSO', 'CLPSO', 'INFO', 'LSHADE', 'JADE'}}))
+run_CEC2017_comparison(struct('algs', {{'ATPSODE', 'CLPSO', 'LSHADE'}}))
 ```
+
+Mặc định script chạy thuật toán đề xuất, biến thể bỏ DE (ATPSO), PSO gốc và 4 thuật toán so sánh. Trong file Excel, Wilcoxon so ATPSODE với từng thuật toán còn lại.
 
 Chạy riêng một thuật toán (kết quả chỉ trả về Workspace, không ghi file):
 
 ```matlab
-addpath('algorithms', 'algorithms/legacy', 'utils', 'cec2017')
+addpath('algorithms', 'algorithms/ablation', 'utils', 'cec2017')
 cd cec2017                          % bắt buộc: cec17_func đọc input_data/ theo đường dẫn tương đối
 fn = 5;
-[best, x, curve, fes] = alg_LSHADE(@cec17_func, fn, 30, 300000, -100, 100);
+[best, x, curve, fes] = alg_ATPSODE(@cec17_func, fn, 30, 300000, -100, 100);
 err = best - 100 * fn
 ```
 
@@ -98,7 +103,7 @@ mex cec17_func.cpp -DWINDOWS
 
 Được ghi vào `results/D30/`:
 
-- `CEC2017_D30_compare.xlsx`: thống kê Mean/Std/Best/Worst/Median, kiểm định Wilcoxon (so với APSO), xếp hạng Friedman, sai số tại các mốc FEs chuẩn CEC, thời gian chạy.
+- `CEC2017_D30_compare.xlsx`: thống kê Mean/Std/Best/Worst/Median, kiểm định Wilcoxon (so với ATPSODE), xếp hạng Friedman, sai số tại các mốc FEs chuẩn CEC, thời gian chạy.
 - `figures/`: đường cong hội tụ của từng hàm và hình tổng hợp `All_functions.png`.
 - `CEC2017_D30_raw.mat`, `raw/<thuật toán>/Fxx.mat`: kết quả thô. Các file này **không được đưa lên git**, chạy lại script để sinh ra.
 
@@ -117,4 +122,5 @@ Kết quả thô được lưu riêng cho từng cặp (thuật toán, hàm). Kh
 - Y. Shi, R. C. Eberhart, "Empirical study of particle swarm optimization," *Proc. CEC*, 1999.
 - R. Storn, K. Price, "Differential Evolution – A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces," *J. Global Optimization*, 11, 341–359, 1997.
 - J. Zhang, A. C. Sanderson, "JADE: Adaptive Differential Evolution With Optional External Archive," *IEEE Trans. Evol. Comput.*, 13(5), 945–958, 2009.
+- A. Nickabadi, M. M. Ebadzadeh, R. Safabakhsh, "A novel particle swarm optimization algorithm with adaptive inertia weight," *Applied Soft Computing*, 11(4), 3658–3670, 2011.
 - N. H. Awad, M. Z. Ali, J. J. Liang, B. Y. Qu, P. N. Suganthan, "Problem Definitions and Evaluation Criteria for the CEC 2017 Special Session and Competition on Single Objective Real-Parameter Numerical Optimization," Technical Report, 2016. Mã nguồn `cec17_func.cpp` và `input_data/` thuộc về các tác giả này.
